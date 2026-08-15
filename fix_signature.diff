@@ -1,0 +1,77 @@
+commit 0affa1946e9a0543f29bbc13093d37dba00a00e7
+Author: Vincons Admin <your-email@example.com>
+Date:   Mon Jul 13 13:50:05 2026 +0700
+
+    Fix hide signature and name feature when exporting PDF by including signer ID
+
+diff --git a/flutter_app/android/.gradle/8.0/checksums/checksums.lock b/flutter_app/android/.gradle/8.0/checksums/checksums.lock
+index 5cb3e0b..44e99ec 100644
+Binary files a/flutter_app/android/.gradle/8.0/checksums/checksums.lock and b/flutter_app/android/.gradle/8.0/checksums/checksums.lock differ
+diff --git a/flutter_app/android/.gradle/8.0/checksums/sha1-checksums.bin b/flutter_app/android/.gradle/8.0/checksums/sha1-checksums.bin
+index 44d8bac..90fa6c6 100644
+Binary files a/flutter_app/android/.gradle/8.0/checksums/sha1-checksums.bin and b/flutter_app/android/.gradle/8.0/checksums/sha1-checksums.bin differ
+diff --git a/src/components/logs/LogManager.tsx b/src/components/logs/LogManager.tsx
+index 3b5113f..6a34bd4 100644
+--- a/src/components/logs/LogManager.tsx
++++ b/src/components/logs/LogManager.tsx
+@@ -45,6 +45,7 @@ interface Log {
+     machine_code: string
+     machines?: {
+         code: string
++        project_id?: string
+         project_name?: string
+         department?: string
+     }
+diff --git a/src/components/logs/WeeklyLogTracker.tsx b/src/components/logs/WeeklyLogTracker.tsx
+index a979e4a..c3a6437 100644
+--- a/src/components/logs/WeeklyLogTracker.tsx
++++ b/src/components/logs/WeeklyLogTracker.tsx
+@@ -85,7 +85,7 @@ export function WeeklyLogTracker() {
+ 
+             let machinesData = machinesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+             if (activeProjectIds && activeProjectIds.length > 0) {
+-                machinesData = machinesData.filter(m => activeProjectIds.includes(String(m.project_id)))
++                machinesData = machinesData.filter(m => activeProjectIds.includes(String((m as any).project_id)))
+             }
+             const logsData = logsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+ 
+diff --git a/src/components/repairs/RepairManager.tsx b/src/components/repairs/RepairManager.tsx
+index 0d3263a..2cfd488 100644
+--- a/src/components/repairs/RepairManager.tsx
++++ b/src/components/repairs/RepairManager.tsx
+@@ -328,11 +328,11 @@ export function RepairManager({ initialRepairs, projects, departments, departmen
+                 s.role === role && 
+                 s.company_name === entity
+             )
+-            if (matches.length > 0) return { name: matches[0].name, sign: matches[0].signature_url || "" }
++            if (matches.length > 0) return { id: matches[0].id, name: matches[0].name, sign: matches[0].signature_url || "" }
+             
+             // Try Global with exact entity match
+             const globalMatches = dbSigners.filter(s => s.department === "GLOBAL" && s.role === role && s.company_name === entity)
+-            if (globalMatches.length > 0) return { name: globalMatches[0].name, sign: globalMatches[0].signature_url || "" }
++            if (globalMatches.length > 0) return { id: globalMatches[0].id, name: globalMatches[0].name, sign: globalMatches[0].signature_url || "" }
+             
+             // Otherwise, filter OUT those belonging to OTHER companies
+             signersPool = dbSigners.filter(s => !s.company_name || s.company_name === entity || s.company_name === "Chung")
+@@ -342,7 +342,7 @@ export function RepairManager({ initialRepairs, projects, departments, departmen
+         if (!signer) {
+             signer = signersPool.find(s => s.department === "GLOBAL" && s.role === role)
+         }
+-        return signer ? { name: signer.name, sign: signer.signature_url || "" } : null
++        return signer ? { id: signer.id, name: signer.name, sign: signer.signature_url || "" } : null
+     }
+ 
+     const handleExportExcel = () => doExportExcel(selectedIds, filteredRepairs)
+diff --git a/src/contexts/ProjectContext.tsx b/src/contexts/ProjectContext.tsx
+index 1564fe0..af0349a 100644
+--- a/src/contexts/ProjectContext.tsx
++++ b/src/contexts/ProjectContext.tsx
+@@ -39,7 +39,7 @@ export const ProjectProvider: React.FC<{ children: ReactNode }> = ({ children })
+           setProjects(result.data.map(p => ({ 
+               id: String(p.id), 
+               name: p.name, 
+-              parent_id: p.parent_id ? String(p.parent_id) : null 
++              parent_id: (p as any).parent_id ? String((p as any).parent_id) : null 
+           })))
+         }
+       } catch (err) {

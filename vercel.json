@@ -1,0 +1,9 @@
+{
+    "functions": {
+        "src/app/api/ctms/**/*.ts": {
+            "includeFiles": "scripts/**",
+            "maxDuration": 60,
+            "memory": 2048
+        }
+    }
+}

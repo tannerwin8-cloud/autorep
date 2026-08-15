@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Vincons Mobile",
+    "slug": "vincons-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.vincons.mobile"
+    },
+    "android": {
+      "package": "com.vincons.mobile"
+    },
+    "plugins": [
+      "expo-font"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "ecf21f38-6b03-49f0-8a29-6c3b8450fd5c"
+      }
+    }
+  }
+}

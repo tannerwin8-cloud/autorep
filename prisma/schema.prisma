@@ -1,0 +1,285 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model daily_logs {
+  id            String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  machine_id    String?   @db.Uuid
+  date          DateTime  @default(dbgenerated("CURRENT_DATE")) @db.Date
+  hours_added   Decimal   @default(0) @db.Decimal
+  hours_worked  Decimal?  @default(0) @db.Decimal
+  fuel_consumed Decimal?  @default(0) @db.Decimal
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+  odo_km        Decimal?  @default(0) @db.Decimal
+  machine_code  String?
+  note          String?
+  machines      machines? @relation(fields: [machine_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([machine_id, date], map: "unique_machine_date")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model description {
+  id         String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  code       String?   @unique
+  name       String
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model error_codes {
+  id          BigInt    @id @default(autoincrement())
+  code        String    @unique
+  description String?
+  fix_steps   String?
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model machines {
+  id                       String                @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  code                     String                @unique
+  name                     String?
+  model                    String?
+  current_hours            Decimal?              @default(0) @db.Decimal
+  status                   String?               @default("active")
+  project_name             String?
+  department               String?
+  department_id            String?
+  description              String?
+  serial_number            String?
+  created_at               DateTime?             @default(now()) @db.Timestamptz(6)
+  updated_at               DateTime?             @default(now()) @db.Timestamptz(6)
+  current_km               Decimal?              @default(0) @db.Decimal
+  project_id               BigInt?
+  maintenance_interval     Decimal?              @default(500) @db.Decimal
+  last_maintenance_hours   Decimal?              @default(0) @db.Decimal
+  next_maintenance_hours   Decimal?              @default(500) @db.Decimal
+  last_maintenance_date    DateTime?             @db.Date
+  category                 String?
+  type                     String?
+  chassis_number           String?
+  engine_number            String?
+  owner                    String?
+  manufacturer             String?
+  supplier                 String?
+  contract_number          String?
+  purchase_date            DateTime?             @db.Date
+  warranty_expiration_date DateTime?             @db.Date
+  odo_gio_thuc_hien_bd     Decimal?              @db.Decimal
+  odo_gio_bd_ke_tiep       Decimal?              @db.Decimal
+  maintenance_status       String?               @default("HOẠT ĐỘNG")
+  ctms_sync_enabled        Boolean?              @default(false)
+  last_gps_update          DateTime?             @db.Timestamptz(6)
+  daily_logs               daily_logs[]
+  projects                 projects?             @relation(fields: [project_id], references: [id], onUpdate: NoAction)
+  maintenance_history      maintenance_history[]
+  repair_tickets           repair_tickets[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model maintenance_history {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  machine_id           String?   @db.Uuid
+  machine_code         String?
+  date                 DateTime? @default(dbgenerated("CURRENT_DATE")) @db.Date
+  hours_at_maintenance Decimal?  @db.Decimal
+  km_at_maintenance    Decimal?  @db.Decimal
+  maintenance_level    String?
+  task_name            String?
+  performer            String?
+  notes                String?
+  created_at           DateTime? @default(now()) @db.Timestamptz(6)
+  machines             machines? @relation(fields: [machine_id], references: [id], onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model maintenance_standards {
+  id               String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  model_ref        String?
+  interval_hours   Decimal?  @default(500) @db.Decimal
+  part_name        String?
+  task_name        String?   @default("Bảo dưỡng định kỳ")
+  machine_code     String?
+  note             String?
+  part_code        String?
+  unit             String?
+  quantity         Decimal?  @default(1) @db.Decimal
+  maintenance_unit String?
+  created_at       DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([machine_code, interval_hours, part_name], map: "maintenance_standards_upsert_key")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model material_ticket_items {
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  material_ticket_id String?           @db.Uuid
+  item_order         Int?
+  material_name      String?
+  material_code      String?
+  unit               String?
+  quantity_requested Decimal?          @default(0) @db.Decimal
+  quantity_issued    Decimal?          @default(0) @db.Decimal
+  quantity_recovered Decimal?          @default(0) @db.Decimal
+  notes              String?
+  created_at         DateTime?         @default(now()) @db.Timestamptz(6)
+  material_tickets   material_tickets? @relation(fields: [material_ticket_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model material_tickets {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  repair_ticket_id      String?                 @db.Uuid
+  ticket_code           String?
+  receiver_name         String?
+  department            String?
+  export_reason         String?
+  status                String?                 @default("pending")
+  created_at            DateTime?               @default(now()) @db.Timestamptz(6)
+  material_ticket_items material_ticket_items[]
+  repair_tickets        repair_tickets?         @relation(fields: [repair_ticket_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model project_members {
+  id         BigInt    @id @default(autoincrement())
+  user_id    BigInt
+  project_id BigInt
+  role       String?   @default("member")
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  projects   projects  @relation(fields: [project_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, project_id])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model projects {
+  id              BigInt            @id @default(autoincrement())
+  code            String?
+  name            String
+  address         String?
+  start_date      DateTime?         @db.Date
+  end_date        DateTime?         @db.Date
+  status          String?           @default("active")
+  description     String?
+  created_at      DateTime?         @db.Date
+  machines        machines[]
+  project_members project_members[]
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model repair_ticket_items {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticket_id          String?         @db.Uuid
+  item_order         Int?
+  request_content    String?
+  technical_solution String?
+  request_notes      String?
+  created_at         DateTime?       @default(now()) @db.Timestamptz(6)
+  repair_tickets     repair_tickets? @relation(fields: [ticket_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model repair_tickets {
+  id                  String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ticket_number       String?
+  machine_id          String?               @db.Uuid
+  request_date        DateTime?             @default(now()) @db.Timestamptz(6)
+  entry_time          DateTime?             @db.Timestamptz(6)
+  odo_hours           Decimal?              @default(0) @db.Decimal
+  odo_km              Decimal?              @default(0) @db.Decimal
+  status              ticket_status?        @default(pending)
+  type                maintenance_type?     @default(repair)
+  operator_name       String?
+  repair_team         String?
+  description         String?
+  image_url           String?
+  completion_time     DateTime?             @db.Timestamptz(6)
+  signature_url       String?
+  signature_requester String?
+  created_at          DateTime?             @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?             @default(now()) @db.Timestamptz(6)
+  material_tickets    material_tickets[]
+  repair_ticket_items repair_ticket_items[]
+  machines            machines?             @relation(fields: [machine_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model report_signers {
+  id            String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  department    String
+  role          String
+  name          String
+  signature_url String?
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([department, role])
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model users {
+  id                BigInt            @id @default(autoincrement())
+  username          String            @unique
+  name              String
+  role              String            @default("technician")
+  department        String?
+  assigned_projects Json?             @default("[]")
+  created_at        DateTime?         @default(now()) @db.Timestamptz(6)
+  phone             String?
+  auth_user_id      String?           @db.Uuid
+  project_members   project_members[]
+}
+
+enum maintenance_type {
+  repair
+  maintenance
+}
+
+enum ticket_status {
+  pending
+  approved
+  in_progress
+  completed
+  cancelled
+  broken
+  waiting_materials
+}
+
+model global_employees {
+  id         String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  empCode    String    @unique
+  name       String
+  role       String?
+  project    String?
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model global_task_submissions {
+  id          String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  empName     String
+  empCode     String?
+  imageUrl    String
+  submittedAt DateTime  @default(now()) @db.Timestamptz(6)
+}
+
+/// Bảng lưu vết (Audit Log) cho các hành động bảo mật
+model audit_logs {
+  id              String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  action          String
+  resource_id     String?
+  resource_type   String?
+  actor_username  String
+  actor_role      String
+  details         Json?
+  ip_address      String?
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+}

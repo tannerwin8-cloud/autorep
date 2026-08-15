@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "587854349434",
+    "project_id": "vincons-5866a",
+    "storage_bucket": "vincons-5866a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:587854349434:android:815f22681bab662157e7c3",
+        "android_client_info": {
+          "package_name": "com.vincons.vncs_repair"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBNHU4O2TzVROXnaGGcPXusL07HSSxuj4w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

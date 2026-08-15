@@ -1,0 +1,19 @@
+commit 2b0e7eb8e126454c7faba6cc00b1fda866b9d159
+Author: Vincons Admin <your-email@example.com>
+Date:   Fri Jul 17 00:41:40 2026 +0700
+
+    feat: show detailed database error on submit
+
+diff --git a/src/app/tasks/share/page.tsx b/src/app/tasks/share/page.tsx
+index ac4fa9b..fbf7a52 100644
+--- a/src/app/tasks/share/page.tsx
++++ b/src/app/tasks/share/page.tsx
+@@ -231,7 +231,7 @@ export default function GlobalTaskSubmitPage() {
+                     submittedAt: new Date().toISOString(),
+                 }
+                 const result = await TaskService.addGlobalSubmission(submission)
+-                if (result.error) throw new Error("Không thể lưu kết quả")
++                if (result.error) throw new Error(result.error.message || "Không thể lưu kết quả")
+             }
+ 
+             setSuccess(true)
